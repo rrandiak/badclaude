@@ -172,7 +172,9 @@ ipcMain.on('whip-crack', () => {
     console.warn('sendMacro failed:', err?.message || err);
   }
 });
-ipcMain.on('hide-overlay', () => { if (overlay) overlay.hide(); });
+ipcMain.on('hide-overlay', () => {
+  app.quit();
+});
 
 // ── Macro: immediate Ctrl+C, type "Go FASER", Enter ───────────────────────
 function sendMacro() {
@@ -192,6 +194,8 @@ function sendMacro() {
     sendMacroWindows(chosen);
   } else if (process.platform === 'darwin') {
     sendMacroMac(chosen);
+  } else if (process.platform === 'linux') {
+    sendMacroLinux(chosen);
   }
 }
 
@@ -239,6 +243,18 @@ function sendMacroMac(text) {
   });
 }
 
+function sendMacroLinux(text) {
+  execFile('xdotool', ['key', 'ctrl+c'], err => {
+    if (err) console.warn('xdotool ctrl+c failed:', err.message);
+    execFile('xdotool', ['type', '--clearmodifiers', text], err2 => {
+      if (err2) console.warn('xdotool type failed:', err2.message);
+      execFile('xdotool', ['key', 'Return'], err3 => {
+        if (err3) console.warn('xdotool Return failed:', err3.message);
+      });
+    });
+  });
+}
+
 // ── App lifecycle ───────────────────────────────────────────────────────────
 app.whenReady().then(async () => {
   tray = new Tray(await getTrayIcon());
@@ -249,6 +265,7 @@ app.whenReady().then(async () => {
     ])
   );
   tray.on('click', toggleOverlay);
+  toggleOverlay();
 });
 
 app.on('window-all-closed', e => e.preventDefault()); // keep alive in tray

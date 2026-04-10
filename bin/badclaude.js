@@ -12,8 +12,8 @@ try {
 
 const appPath = path.resolve(__dirname, '..');
 
-const child = spawn(electronBinary, [appPath], {
-  detached: true,
+const extraArgs = process.platform === 'linux' ? ['--enable-transparent-visuals'] : [];
+const child = spawn(electronBinary, [...extraArgs, appPath], {
   stdio: 'ignore',
   windowsHide: true,
 });
@@ -23,4 +23,6 @@ child.on('error', (err) => {
   process.exit(1);
 });
 
-child.unref();
+child.on('exit', (code) => {
+  process.exit(code ?? 0);
+});
